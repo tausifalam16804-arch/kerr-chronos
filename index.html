@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KERR-CHRONOS — Black Hole &amp; Time Machine Simulator</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body data-ui="simple">
+    <canvas id="gl-canvas" aria-label="Real-time General Relativity WebGL2 Canvas"></canvas>
+
+    <!-- Fallback error message if WebGL2 fails -->
+    <div id="webgl-error" class="error-banner" hidden></div>
+
+    <!-- Top Floating Observatory Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-title">
+          <span class="pulse-dot"></span>
+          KERR<span class="brand-sep">-</span>CHRONOS
+        </div>
+        <div class="brand-sub" id="metric-subtitle">SPINNING BLACK HOLE · REAL PHYSICS</div>
+        <div class="alert-pill" id="ergo-alert" hidden>INSIDE ERGOSPHERE</div>
+        <div class="alert-pill danger" id="horizon-alert" hidden>PAST EVENT HORIZON</div>
+      </div>
+
+      <nav class="mode-switcher" aria-label="Spacetime Mode">
+        <button class="mode-btn active" data-mode="0">Black Hole</button>
+        <button class="mode-btn" data-mode="1">Wormhole</button>
+        <button class="mode-btn" data-mode="2">Binary Merger</button>
+        <button class="mode-btn accent-tab" data-mode="3">Time Machine</button>
+      </nav>
+
+      <div class="top-actions">
+        <button class="icon-btn active" id="btn-ui-mode" title="Switch between Easy Simple View and Full Pro Physics View">Simple</button>
+        <button class="icon-btn" id="btn-audio" title="Toggle Sound Effects">Audio</button>
+        <button class="icon-btn pro-only" id="btn-lab" title="Toggle Geodesic & GW Physics Lab">Lab</button>
+        <button class="icon-btn active" id="btn-controls" title="Toggle Control Drawer">Controls</button>
+        <button class="icon-btn" id="btn-snapshot" title="Save PNG Screenshot">PNG</button>
+      </div>
+    </header>
+
+    <!-- Collapsible Right Control & Telemetry Drawer -->
+    <aside class="drawer" id="control-drawer">
+      <div class="drawer-scroll">
+        <!-- Kerr Controls -->
+        <section class="panel-group" id="group-kerr">
+          <div class="group-title">Black Hole Controls</div>
+          <p class="simple-note">
+            Drag to orbit around the spinning black hole. The left side glows brighter because gas rushes toward you near light speed!
+          </p>
+          <label class="slider-row">
+            <span>Spin Speed <code class="pro-only">a/M</code></span>
+            <strong id="val-spin">+0.998</strong>
+            <input id="ctrl-spin" type="range" min="-0.998" max="0.998" step="0.002" value="0.998" />
+          </label>
+          <label class="slider-row pro-only">
+            <span>Doppler Beaming</span>
+            <strong id="val-doppler">1.00</strong>
+            <input id="ctrl-doppler" type="range" min="0" max="1" step="0.01" value="1.0" />
+          </label>
+          <label class="slider-row">
+            <span>Disk Heat / Color</span>
+            <strong id="val-temp">1.08</strong>
+            <input id="ctrl-temp" type="range" min="0.55" max="1.75" step="0.01" value="1.08" />
+          </label>
+          <label class="slider-row pro-only">
+            <span>Plasma Density</span>
+            <strong id="val-density">1.10</strong>
+            <input id="ctrl-density" type="range" min="0.2" max="2.0" step="0.02" value="1.10" />
+          </label>
+
+          <div class="toggle-grid">
+            <button class="chip-toggle active" id="tog-disk">Disk Ring</button>
+            <button class="chip-toggle" id="tog-ergo">Space Grid</button>
+            <button class="chip-toggle active" id="tog-jets">Polar Jets</button>
+            <button class="chip-toggle pro-only" id="tog-orders">Ring Orders</button>
+          </div>
+          <button class="cta-btn" id="btn-goto-tm">Open Time Machine →</button>
+        </section>
+
+        <!-- Wormhole Controls -->
+        <section class="panel-group" id="group-wormhole" hidden>
+          <div class="group-title">Portal Tunnel</div>
+          <p class="simple-note">
+            A shortcut connecting two separate galaxies. Click <strong>Fly Through</strong> to travel straight into the blue universe!
+          </p>
+          <label class="slider-row">
+            <span>Tunnel Position <code class="pro-only">l/M</code></span>
+            <strong id="val-caml">+11.5</strong>
+            <input id="ctrl-caml" type="range" min="-20" max="20" step="0.1" value="11.5" />
+          </label>
+          <label class="slider-row">
+            <span>Portal Size <code class="pro-only">b₀</code></span>
+            <strong id="val-throat">2.2</strong>
+            <input id="ctrl-throat" type="range" min="1.0" max="4.5" step="0.05" value="2.2" />
+          </label>
+          <label class="slider-row pro-only">
+            <span>Throat Glow</span>
+            <strong id="val-wglow">0.85</strong>
+            <input id="ctrl-wglow" type="range" min="0" max="1.8" step="0.05" value="0.85" />
+          </label>
+          <div class="toggle-grid">
+            <button class="chip-toggle" id="tog-wfly">Auto Fly-Through</button>
+            <button class="chip-toggle" id="btn-wjump">Cross Portal</button>
+          </div>
+        </section>
+
+        <!-- Binary Merger Controls -->
+        <section class="panel-group" id="group-binary" hidden>
+          <div class="group-title">Two Black Holes Colliding</div>
+          <p class="simple-note">
+            Watch two black holes spiral together and send ripples through space (turn on <strong>Audio</strong> to hear the LIGO chirp!).
+          </p>
+          <div class="status-row">
+            <span>Phase</span>
+            <strong id="val-bin-stage">INSPIRAL</strong>
+          </div>
+          <div class="status-row">
+            <span>Distance</span>
+            <strong id="val-bin-sep">10.4 M</strong>
+          </div>
+          <div class="status-row">
+            <span>Ripple Freq</span>
+            <strong id="val-bin-freq">0.62</strong>
+          </div>
+          <button class="cta-btn" id="btn-bin-reset">↺ Restart Collision</button>
+        </section>
+
+        <!-- Time Machine Right Controls -->
+        <section class="panel-group" id="group-tm" hidden>
+          <div class="group-title">Time Machine Guide</div>
+          <div class="science-badge real" id="tm-badge">REAL PHYSICS · PROVEN</div>
+          <p class="simple-note" id="tm-explain">
+            <strong>Future Travel via Gravity:</strong> Time runs slower near a massive black hole. Wait 1 hour near the edge and 7 years can pass on Earth!
+          </p>
+
+          <!-- Gravity method controls -->
+          <div id="tm-ctrl-gravity" class="tm-subctrl">
+            <label class="slider-row">
+              <span>Jump Power (Closer to Edge)</span>
+              <strong id="val-tm-grav">65%</strong>
+              <input id="ctrl-tm-grav" type="range" min="0" max="1" step="0.01" value="0.65" />
+            </label>
+            <div class="status-row">
+              <span>Equiv. Static Dist</span>
+              <strong id="val-tm-r">2.002 M</strong>
+            </div>
+            <div class="preset-mini">
+              <button class="chip-toggle" data-tmdest="10">+10 Yrs</button>
+              <button class="chip-toggle" data-tmdest="100">+100 Yrs</button>
+              <button class="chip-toggle" data-tmdest="miller">Miller's Planet</button>
+            </div>
+          </div>
+
+          <!-- Velocity method controls -->
+          <div id="tm-ctrl-velocity" class="tm-subctrl" hidden>
+            <label class="slider-row">
+              <span>Ship Speed (% of Light)</span>
+              <strong id="val-tm-beta">99.00% c</strong>
+              <input id="ctrl-tm-beta" type="range" min="0" max="0.9998" step="0.0002" value="0.99" />
+            </label>
+            <div class="status-row">
+              <span>Lorentz Factor γ</span>
+              <strong id="val-tm-gamma">7.09×</strong>
+            </div>
+            <div class="preset-mini">
+              <button class="chip-toggle" data-tmspeed="0.9">90% c</button>
+              <button class="chip-toggle" data-tmspeed="0.99">99% c</button>
+              <button class="chip-toggle" data-tmspeed="0.9995">99.95% c</button>
+            </div>
+          </div>
+
+          <!-- Wormhole CTC Past theory controls -->
+          <div id="tm-ctrl-wormhole" class="tm-subctrl" hidden>
+            <label class="slider-row">
+              <span>Mouth B Trip Time</span>
+              <strong id="val-tm-trip">20 yrs</strong>
+              <input id="ctrl-tm-trip" type="range" min="2" max="100" step="1" value="20" />
+            </label>
+            <label class="slider-row">
+              <span>Mouth B Speed</span>
+              <strong id="val-tm-wbeta">95.0% c</strong>
+              <input id="ctrl-tm-wbeta" type="range" min="0.2" max="0.999" step="0.005" value="0.95" />
+            </label>
+            <div class="status-row">
+              <span>Mouth A (Earth)</span>
+              <strong id="val-tm-moutha">2046 AD</strong>
+            </div>
+            <div class="status-row">
+              <span>Mouth B (Ship)</span>
+              <strong id="val-tm-mouthb">2032 AD</strong>
+            </div>
+            <button class="cta-btn amber" id="btn-tm-past">↺ Step Into Past Portal</button>
+          </div>
+        </section>
+
+        <!-- Optics & Performance -->
+        <section class="panel-group">
+          <div class="group-title">Visuals</div>
+          <label class="slider-row">
+            <span>Brightness</span>
+            <strong id="val-exp">1.05</strong>
+            <input id="ctrl-exp" type="range" min="0.45" max="1.9" step="0.02" value="1.05" />
+          </label>
+          <label class="slider-row">
+            <span>Glow / Bloom</span>
+            <strong id="val-bloom">0.72</strong>
+            <input id="ctrl-bloom" type="range" min="0" max="1.4" step="0.02" value="0.72" />
+          </label>
+          <label class="slider-row pro-only">
+            <span>Ray Quality</span>
+            <strong id="val-qual">1.00</strong>
+            <input id="ctrl-qual" type="range" min="0.6" max="1.35" step="0.05" value="1.0" />
+          </label>
+          <label class="slider-row pro-only">
+            <span>Resolution Scale</span>
+            <strong id="val-res">0.85×</strong>
+            <input id="ctrl-res" type="range" min="0.45" max="1.15" step="0.05" value="0.85" />
+          </label>
+          <div class="toggle-grid">
+            <button class="chip-toggle active" id="tog-orbit">Auto Rotate</button>
+            <button class="chip-toggle" id="tog-pause">Pause Motion</button>
+          </div>
+        </section>
+
+        <!-- Exact Live GR Telemetry (Pro Mode + Kerr only) -->
+        <section class="panel-group pro-only" id="group-telemetry">
+          <div class="group-title">Exact Analytic Telemetry</div>
+          <div class="telemetry-grid">
+            <div><span>Event Horizon r₊</span><strong id="tel-rplus">1.063 M</strong></div>
+            <div><span>Cauchy Horizon r₋</span><strong id="tel-rminus">0.937 M</strong></div>
+            <div><span>Ergosphere rₑ</span><strong id="tel-ergo">2.000 M</strong></div>
+            <div><span>Prograde r_ph⁺</span><strong id="tel-rphp">1.074 M</strong></div>
+            <div><span>Retrograde r_ph⁻</span><strong id="tel-rphm">3.998 M</strong></div>
+            <div><span>ISCO Radius</span><strong id="tel-isco">1.237 M</strong></div>
+            <div><span>Frame Drag Ω_H</span><strong id="tel-omega">0.469</strong></div>
+            <div><span>Rad. Efficiency η</span><strong id="tel-eff">32.1%</strong></div>
+            <div><span>Hawking T_H</span><strong id="tel-th">0.0047</strong></div>
+            <div><span>Time Dilation dτ/dt</span><strong id="tel-lapse">0.961</strong></div>
+          </div>
+        </section>
+
+        <div class="hint-text">
+          Drag to look · Scroll to zoom · <code>WASD</code> move · <code>Space</code> pause
+        </div>
+      </div>
+    </aside>
+
+    <!-- Floating Time Machine Twin-Clock Cockpit (Visible only in Mode 3) -->
+    <section class="tm-cockpit" id="tm-cockpit" hidden>
+      <div class="tm-methods">
+        <button class="tm-method-btn active" data-tmm="gravity">Black Hole (Future)</button>
+        <button class="tm-method-btn" data-tmm="velocity">Light Speed (Future)</button>
+        <button class="tm-method-btn" data-tmm="wormhole">Wormhole (Past · Theory)</button>
+      </div>
+
+      <div class="tm-clocks">
+        <div class="tm-clock-card">
+          <span class="tm-clock-label">YOUR WATCH (SHIP)</span>
+          <strong class="tm-clock-val" id="tm-ship-clock">00:00:00</strong>
+          <span class="tm-clock-sub" id="tm-ship-sub">Normal ticking for you</span>
+        </div>
+
+        <div class="tm-ratio-mid">
+          <span class="tm-ratio-pill" id="tm-ratio-pill">1 hr = 1.5 days</span>
+          <div class="tm-jump-actions">
+            <button class="tm-go-btn" id="btn-tm-run">▶ Start Time Jump</button>
+            <button class="tm-reset-btn" id="btn-tm-reset" title="Reset clocks to 2026">↺ Reset</button>
+          </div>
+        </div>
+
+        <div class="tm-clock-card earth">
+          <span class="tm-clock-label">EARTH CALENDAR</span>
+          <strong class="tm-clock-val" id="tm-earth-year">2026 AD</strong>
+          <span class="tm-clock-sub" id="tm-earth-era">Present Day</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible Bottom Physics Lab (Pro Mode) -->
+    <section class="lab-dock" id="lab-dock" hidden>
+      <div class="lab-card wide">
+        <div class="lab-header">
+          <span>Kerr Geodesics &amp; D-Shadow</span>
+          <small>Hover to aim <code>b</code></small>
+        </div>
+        <canvas id="geo-canvas" width="440" height="190"></canvas>
+      </div>
+      <div class="lab-card">
+        <div class="lab-header">
+          <span id="embed-title">Flamm Embedding &amp; Frame-Drag Twist</span>
+        </div>
+        <canvas id="embed-canvas" width="260" height="190"></canvas>
+      </div>
+      <div class="lab-card">
+        <div class="lab-header">
+          <span>GW Strain Oscilloscope</span>
+        </div>
+        <canvas id="gw-canvas" width="260" height="190"></canvas>
+      </div>
+    </section>
+
+    <!-- Bottom Minimal Telemetry Strip & Presets -->
+    <footer class="bottombar">
+      <div class="quick-stats" id="quick-stats">
+        <span><small id="qs-l1">a/M</small> <strong id="qs-v1">+0.998</strong></span>
+        <span><small id="qs-l2">r₊</small> <strong id="qs-v2">1.063M</strong></span>
+        <span><small id="qs-l3">ISCO</small> <strong id="qs-v3">1.237M</strong></span>
+        <span><small id="qs-l4">dτ/dt</small> <strong id="qs-v4">0.961</strong></span>
+        <span><small>FPS</small> <strong id="qs-fps">60</strong></span>
+      </div>
+      <div class="presets">
+        <button class="preset-btn active" data-preset="gargantua">Gargantua</button>
+        <button class="preset-btn" data-preset="dshadow">D-Shadow</button>
+        <button class="preset-btn" data-preset="polar">Polar Ring</button>
+        <button class="preset-btn" data-preset="ergo">Ergosphere Dive</button>
+        <button class="preset-btn" data-preset="schwarz">No Spin</button>
+        <button class="preset-btn" data-preset="retro">Reverse Spin</button>
+        <button class="preset-btn" data-preset="transit">Portal Dive</button>
+      </div>
+    </footer>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
